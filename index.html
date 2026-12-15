@@ -94,7 +94,7 @@ main{padding-block:24px 120px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 a.lk{color:var(--hi);font-size:14px;font-weight:500}
 /* nav bar */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
 .nav .wrap{display:flex;gap:10px;align-items:center;padding-block:10px}
 .nav .msg{flex:1;font-size:14px;color:var(--mute);line-height:1.3}
 .nav .msg b{color:var(--ink)}
@@ -131,7 +131,9 @@ tbody th{color:var(--mute);font-weight:500;white-space:nowrap;min-width:70px}
 .rl{font:500 12px "Noto Sans TC",sans-serif;fill:var(--mute)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
 .toast.on{opacity:1}
-@media(max-width:520px){.steps .lb{font-size:12px}.rh{padding:10px 12px;gap:8px}.nav .msg{font-size:13px}}
+.nav.none{display:none}.nav.hide{transform:translateY(110%)}
+@media(max-width:760px){.nav .msg{display:none}.nav .wrap{justify-content:space-between;padding-block:6px}.nav .btn{min-height:40px;padding:8px 14px;font-size:15px}main{padding-bottom:80px}}
+@media(max-width:520px){.steps .lb{font-size:12px}.rh{padding:10px 12px;gap:8px}}
 
 #lmap{height:min(60vh,470px);min-height:300px;background:var(--mapbg)}
 @media(max-width:860px){#lmap{height:340px}}
@@ -295,7 +297,7 @@ function realMap(z,k){
    mem.forEach((d,i)=>pin(d,-w/2+7+(i%cols)*30+15,-h/2+24+Math.floor(i/cols)*30+15,Lm.ll))}
   else L.marker(Lm.ll,{icon:icon(`<div class="lmd"></div><div class="lmk" style="transform:translate(-50%,9px)">${Lm.n}<small>${Lm.s}</small></div>`),interactive:false,keyboard:false,zIndexOffset:50}).addTo(m)});
  r.filter(d=>!inMall(d)||!lmk.includes(inMall(d))).forEach(d=>{pts.push(d.ll);pin(d,0,0)});
- const fit=()=>{m.invalidateSize();m.fitBounds(L.latLngBounds(pts),{paddingTopLeft:m.getSize().x<500?[22,90]:[60,110],paddingBottomRight:m.getSize().x<500?[22,22]:[60,40],maxZoom:17})};fit();requestAnimationFrame(fit);
+ const fit=()=>{m.invalidateSize();m.fitBounds(L.latLngBounds(pts),{paddingTopLeft:m.getSize().x<500?[95,95]:[100,110],paddingBottomRight:m.getSize().x<500?[60,30]:[80,40],maxZoom:17})};fit();requestAnimationFrame(fit);
 }
 function list(z,k){return D.filter(d=>d.z===z&&d.k===k).sort((x,y)=>(!!avail(x)-!!avail(y))||(S.sort==='w'?(x.w-y.w)||(y.ra-x.ra):(y.ra-x.ra)||(y.rv-x.rv)))}
 const walkTxt=d=>inMall(d)==='st'?'車站樓上':`走路約 ${d.w} 分`;
@@ -332,15 +334,19 @@ function view(){const app=document.getElementById('app');let h='';
   <button class="btn ghost" id="reset">重新安排</button></div></div>`}
  if(LMAP){LMAP.remove();LMAP=null}app.innerHTML=h;stepper();nav();if(window.L&&document.getElementById('lmap'))realMap(S.z,S.step===1?'r':'c');if(window.L&&document.getElementById('rmap'))routeMap();
  const svg=document.getElementById('map');if(svg)drawMap(svg,S.z,S.step===1?'r':'c');save()}
+const CK=()=>S.step===1?'r':S.step===2?'c':'';const CL=()=>S.cmp.filter(id=>by(id)&&by(id).k===CK());
 function nav(){const m=document.getElementById('msg'),nx=document.getElementById('next'),pv=document.getElementById('prev'),cb=document.getElementById('cmpBtn');
  pv.style.visibility=S.step?'visible':'hidden';
  const pick=[S.z&&(S.z==='a'?'車站周邊':'LaLaport・中信'),S.r&&by(S.r).n,S.c&&by(S.c).n].filter(Boolean);
  m.innerHTML=S.step===3?'<b>完成！</b>':ok(S.step+1)?'已選：<b>'+esc(pick.slice(-1)[0]||'')+'</b>':['請選一個區域','點店名展開，按「選這間」','點店名展開，按「選這間」'][S.step];
- nx.style.display=S.step===3?'none':'';nx.disabled=!ok(S.step+1);
- cb.hidden=!S.cmp.length||S.step===3;cb.textContent=`比較（${S.cmp.length}）`}
+ nx.style.display=S.step===3||!ok(S.step+1)?'none':'';nx.disabled=!ok(S.step+1);
+ const n=CL().length;cb.hidden=!n;cb.textContent=`${CK()==='r'?'比較餐廳':'比較咖啡'}（${n}）`;
+ document.querySelector('.nav').classList.toggle('none',S.step===0||S.step===3&&!n)}
+let lastY=scrollY;addEventListener('scroll',()=>{const y=scrollY,nv=document.querySelector('.nav');if(innerWidth>760){nv.classList.remove('hide');lastY=y;return}
+ const nearEnd=innerHeight+y>=document.documentElement.scrollHeight-60;if(y-lastY>8&&y>140&&!nearEnd)nv.classList.add('hide');else if(lastY-y>8||nearEnd)nv.classList.remove('hide');lastY=y},{passive:true});
 function go(n){S.step=n;S.open='';view();window.scrollTo({top:document.querySelector('.steps').offsetTop,behavior:'auto'})}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
-function cmpTable(){const L=S.cmp.map(by),best=Math.max(...L.map(d=>d.ra)),near=Math.min(...L.map(d=>d.w)),row=(l,f)=>`<tr><th scope="row">${l}</th>${L.map(f).join('')}</tr>`;
+function cmpTable(){const L=CL().map(by),best=Math.max(...L.map(d=>d.ra)),near=Math.min(...L.map(d=>d.w)),row=(l,f)=>`<tr><th scope="row">${l}</th>${L.map(f).join('')}</tr>`;
  document.getElementById('cmpT').innerHTML=`<thead><tr><th></th>${L.map(d=>`<th>${esc(d.n)}<br><small style="font-weight:400;color:var(--mute)">${d.k==='r'?'餐廳':'咖啡廳'}</small></th>`).join('')}</tr></thead><tbody>`+
  row('評分',d=>`<td class="${d.ra===best?'best':''}">${d.ra}（${d.rv.toLocaleString()}）</td>`)+row('類型',d=>`<td>${esc(d.cat)}</td>`)+row('人均',d=>`<td>${esc(d.pr)}</td>`)+row('週一',d=>`<td>${esc(d.h)}</td>`)+row('走路',d=>`<td class="${d.w===near?'best':''}">${walkTxt(d)}</td>`)+row('優點',d=>`<td>${esc(d.p)}</td>`)+row('缺點',d=>`<td>${esc(d.m)}</td>`)+
  `<tr><th></th>${L.map(d=>`<td><button class="btn ghost" data-uncmp="${d.id}">移除</button></td>`).join('')}</tr></tbody>`}
@@ -350,9 +356,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-pin
  if(ds.z){if(S.z!==ds.z){S.r='';S.c=''}S.z=ds.z;return go(1)}
  if(ds.sort){S.sort=ds.sort;return view()}
  if(ds.open){S.open=S.open===ds.open?'':ds.open;const k=S.step===1?'r':'c';document.querySelector('.rows').innerHTML=rowsHTML(k);return}
- if(ds.pick){if(S.step===1)S.r=ds.pick;else S.c=ds.pick;toast('已選：'+by(ds.pick).n);setTimeout(()=>go(S.step+1),450);view();return}
- if(ds.cmp){S.cmp=S.cmp.includes(ds.cmp)?S.cmp.filter(x=>x!==ds.cmp):S.cmp.concat(ds.cmp).slice(-4);document.querySelector('.rows').innerHTML=rowsHTML(S.step===1?'r':'c');nav();save();return}
- if(ds.uncmp){S.cmp=S.cmp.filter(x=>x!==ds.uncmp);if(!S.cmp.length)dlg.close();else cmpTable();nav();save();if(document.querySelector('.rows'))document.querySelector('.rows').innerHTML=rowsHTML(S.step===1?'r':'c');return}
+ if(ds.pick){if(S.step===1){S.r=ds.pick;S.cmp=S.cmp.filter(id=>by(id).k!=='c')}else S.c=ds.pick;toast('已選：'+by(ds.pick).n);setTimeout(()=>go(S.step+1),450);view();return}
+ if(ds.cmp){if(S.cmp.includes(ds.cmp))S.cmp=S.cmp.filter(x=>x!==ds.cmp);else{const same=CL().concat(ds.cmp).slice(-4);S.cmp=S.cmp.filter(id=>by(id).k!==CK()).concat(same)}document.querySelector('.rows').innerHTML=rowsHTML(S.step===1?'r':'c');nav();save();return}
+ if(ds.uncmp){S.cmp=S.cmp.filter(x=>x!==ds.uncmp);if(!CL().length)dlg.close();else cmpTable();nav();save();if(document.querySelector('.rows'))document.querySelector('.rows').innerHTML=rowsHTML(S.step===1?'r':'c');return}
  if(ds.gmap){const g=document.getElementById('gm-'+ds.gmap),d=by(ds.gmap);if(g.firstChild){g.innerHTML='';t.textContent='看 Google 地圖'}else{g.innerHTML=`<iframe loading="lazy" title="${esc(d.n)} Google 地圖" src="https://maps.google.com/maps?q=${encodeURIComponent(d.q)}&z=17&hl=zh-TW&output=embed"></iframe>`;t.textContent='收起地圖'}return}
  if(ds.pin){return openPin(ds.pin);S.open=ds.pin;document.querySelector('.rows').innerHTML=rowsHTML(S.step===1?'r':'c');const el=document.getElementById('r-'+ds.pin);if(el)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
  if(t.id==='next'&&ok(S.step+1))return go(S.step+1);
