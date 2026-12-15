@@ -144,6 +144,7 @@ tbody th{color:var(--mute);font-weight:500;white-space:nowrap;min-width:70px}
 .lmd{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;background:#1b1d22;border:2px solid #fff;border-radius:3px}
 .lmk small{display:block;font-weight:400;font-size:10px;opacity:.8}
 .mall{position:absolute;background:rgba(255,255,255,.92);border:2px solid #1b1d22;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.mpill{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;background:#fff;color:#1b1d22;border:2px solid #1b1d22;border-radius:999px;padding:3px 10px 3px 3px;font:700 13px "Noto Sans TC",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}.mpill span{display:grid;place-items:center;min-width:24px;height:24px;border-radius:999px;color:#fff;font-size:12px}.mpill.sel{border-color:#d4a72c;box-shadow:0 0 0 3px rgba(212,167,44,.45)}.mall{cursor:pointer}
 .mall b{position:absolute;left:8px;top:4px;font:700 12px "Noto Sans TC",sans-serif;color:#1b1d22;white-space:nowrap}
 .rlab{position:absolute;transform:translate(-50%,-2px);font:500 11px "Noto Sans TC",sans-serif;color:#5d636e;background:rgba(255,255,255,.8);padding:0 4px;border-radius:4px;white-space:nowrap}
 .phs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
@@ -292,12 +293,13 @@ function realMap(z,k){
  const pin=(d,dx,dy,ll)=>{const mk=L.marker(ll||d.ll,{icon:icon(`<div class="mk${d.id===pick?' sel':''}" style="background:var(--${d.k});transform:translate(${dx}px,${dy}px)">${idx[d.id]}</div>`),title:d.n,zIndexOffset:d.id===pick?1000:500}).addTo(m);
   mk.bindTooltip(`${esc(d.n)}　${d.ra}`,{direction:'top',offset:[dx,dy-14]});mk.on('click',()=>openPin(d.id));return mk};
  lmk.forEach(x=>{const Lm=LM[x],mem=r.filter(d=>inMall(d)===x);pts.push(Lm.ll);
-  if(mem.length){const cols=Math.min(5,mem.length),rows=Math.ceil(mem.length/cols),w=cols*30+14,h=rows*30+30;
-   L.marker(Lm.ll,{icon:icon(`<div class="mall" style="width:${w}px;height:${h}px;left:${-w/2}px;top:${-h/2}px"><b>${Lm.n}・${x==='st'?'車站樓上':'同一棟'}</b></div>`),interactive:false,keyboard:false,zIndexOffset:100}).addTo(m);
-   mem.forEach((d,i)=>pin(d,-w/2+7+(i%cols)*30+15,-h/2+24+Math.floor(i/cols)*30+15,Lm.ll))}
+  if(mem.length){const cols=Math.min(5,mem.length),rows=Math.ceil(mem.length/cols),w=cols*30+14,h=rows*30+30,g=L.layerGroup(),has=mem.some(d=>d.id===pick);
+   L.marker(Lm.ll,{icon:icon(`<div class="mall" style="width:${w}px;height:${h}px;left:${-w/2}px;top:${-h/2}px"><b>${Lm.n} ▴ 收合</b></div>`),zIndexOffset:100,title:'收合'}).on('click',()=>{g.remove();pill.addTo(m)}).addTo(g);
+   mem.forEach((d,i)=>pin(d,-w/2+7+(i%cols)*30+15,-h/2+24+Math.floor(i/cols)*30+15,Lm.ll).removeFrom(m).addTo(g));
+   const pill=L.marker(Lm.ll,{icon:icon(`<div class="mpill${has?' sel':''}"><span style="background:var(--${k})">${mem.length}</span>${Lm.n}${x==='st'?'樓上':''}${has?' ✓':''} ▾</div>`),zIndexOffset:900,title:'點開看編號'}).on('click',()=>{pill.remove();g.addTo(m)}).addTo(m)}
   else L.marker(Lm.ll,{icon:icon(`<div class="lmd"></div><div class="lmk" style="transform:translate(-50%,9px)">${Lm.n}<small>${Lm.s}</small></div>`),interactive:false,keyboard:false,zIndexOffset:50}).addTo(m)});
  r.filter(d=>!inMall(d)||!lmk.includes(inMall(d))).forEach(d=>{pts.push(d.ll);pin(d,0,0)});
- const fit=()=>{m.invalidateSize();m.fitBounds(L.latLngBounds(pts),{paddingTopLeft:m.getSize().x<500?[95,95]:[100,110],paddingBottomRight:m.getSize().x<500?[60,30]:[80,40],maxZoom:17})};fit();requestAnimationFrame(fit);
+ const fit=()=>{m.invalidateSize();m.fitBounds(L.latLngBounds(pts),{paddingTopLeft:m.getSize().x<500?[60,40]:[90,60],paddingBottomRight:m.getSize().x<500?[60,30]:[80,40],maxZoom:17})};fit();requestAnimationFrame(fit);
 }
 function list(z,k){return D.filter(d=>d.z===z&&d.k===k).sort((x,y)=>(!!avail(x)-!!avail(y))||(S.sort==='w'?(x.w-y.w)||(y.ra-x.ra):(y.ra-x.ra)||(y.rv-x.rv)))}
 const walkTxt=d=>inMall(d)==='st'?'車站樓上':`走路約 ${d.w} 分`;
